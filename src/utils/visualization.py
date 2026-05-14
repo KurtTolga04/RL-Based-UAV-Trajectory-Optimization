@@ -1,5 +1,6 @@
 import matplotlib.pyplot as plt
 import numpy as np
+import os
 
 def plot_uav_state(nodes, uav_pos, aois, batteries, path_history, step):
     plt.clf()
@@ -13,7 +14,7 @@ def plot_uav_state(nodes, uav_pos, aois, batteries, path_history, step):
     if len(path_history) > 1:
         path_x, path_y = zip(*path_history)
         plt.plot(path_x, path_y, color='#6c757d', linestyle='-', linewidth=1.5, 
-                 alpha=0.5, label='Uçuş Rotası', zorder=1)
+                 alpha=0.5, label='Flight Path', zorder=1)
 
     for i, node in enumerate(nodes):
         aoi_norm = min(aois[i] / 100, 1.0)
@@ -23,7 +24,7 @@ def plot_uav_state(nodes, uav_pos, aois, batteries, path_history, step):
         edge_w = 2.5 if batteries[i] < 20 else 1.0
         
         plt.scatter(node[0], node[1], c=[color], s=200, edgecolors=edge_c, 
-                    linewidths=edge_w, zorder=5, label='Sensör' if i == 0 else "")
+                    linewidths=edge_w, zorder=5, label='Sensor' if i == 0 else "")
         
         info_text = f"N{i}\nAoI: {aois[i]:.0f}\n%{batteries[i]:.0f}"
         plt.annotate(info_text, (node[0], node[1]), xytext=(8, 8), 
@@ -32,7 +33,7 @@ def plot_uav_state(nodes, uav_pos, aois, batteries, path_history, step):
 
     plt.scatter(uav_pos[0]-0.5, uav_pos[1]-0.5, c='black', marker='^', s=400, alpha=0.2, zorder=9)
     plt.scatter(uav_pos[0], uav_pos[1], c='#00ff00', marker='^', s=350, 
-                edgecolors='black', linewidths=1.5, label='İHA (Aktif)', zorder=10)
+                edgecolors='black', linewidths=1.5, label='UAV (Active)', zorder=10)
 
     plt.title(f"UAV Trajectory Optimization | Step: {step}", fontsize=14, fontweight='bold', pad=20)
     
@@ -40,4 +41,80 @@ def plot_uav_state(nodes, uav_pos, aois, batteries, path_history, step):
     by_label = dict(zip(labels, handles))
     plt.legend(by_label.values(), by_label.keys(), loc='upper right', frameon=True, shadow=True)
     
-    plt.pause(2)
+    plt.pause(0.01)
+    
+def plot_learning_curve(scores, filename='src/data/results/learning_curve.png'):
+    os.makedirs(os.path.dirname(filename), exist_ok=True)
+    
+    fig = plt.figure(figsize=(12, 6))
+    
+    window_size = 100
+    moving_avg = np.zeros(len(scores))
+    for i in range(len(moving_avg)):
+        moving_avg[i] = np.mean(scores[max(0, i - window_size):(i + 1)])
+    
+    plt.plot(scores, label='Raw Reward', alpha=0.3, color='blue')
+    plt.plot(moving_avg, label='100-Episode Moving Average', color='red', linewidth=2)
+    
+    plt.title('UAV Training Learning Curve')
+    plt.xlabel('Episode')
+    plt.ylabel('Total Reward')
+    plt.legend()
+    plt.grid(True, alpha=0.3)
+    
+    plt.savefig(filename)
+    plt.close() 
+    print(f"Learning curve successfully saved to: {filename}")
+    
+
+def plot_aoi_and_battery_history(aoi_history, battery_history, filename='src/data/results/evaluation_metrics.png'):
+    os.makedirs(os.path.dirname(filename), exist_ok=True)
+    
+    steps = range(len(aoi_history))
+    
+    avg_aois = [np.mean(aois) for aois in aoi_history]
+    
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(12, 10))
+    
+    ax1.plot(steps, avg_aois, color='purple', linewidth=2, label='Average System AoI')
+    ax1.set_title('Average Age of Information (AoI) over Time')
+    ax1.set_xlabel('Steps')
+    ax1.set_ylabel('AoI Value')
+    ax1.grid(True, alpha=0.3)
+    ax1.legend()
+    
+    battery_history_np = np.array(battery_history)
+    colors = ['red', 'blue', 'green', 'orange', 'cyan']
+    
+    for i in range(battery_history_np.shape[1]):
+        ax2.plot(steps, battery_history_np[:, i], color=colors[i], label=f'Sensor {i} Battery')
+        
+    ax2.axhline(y=20.0, color='black', linestyle='--', alpha=0.5, label='Critical Battery Level')
+    ax2.set_title('Sensor Battery Levels During Mission')
+    ax2.set_xlabel('Steps')
+    ax2.set_ylabel('Battery Level (%)')
+    ax2.grid(True, alpha=0.3)
+    ax2.legend()
+    
+    plt.tight_layout()
+    plt.savefig(filename)
+    plt.close()
+    print(f"Evaluation metrics successfully saved to: {filename}")
+
+
+def plot_action_distribution(action_history, num_nodes=5, filename='src/data/results/action_distribution.png'):
+    os.makedirs(os.path.dirname(filename), exist_ok=True)
+    
+    counts = [action_history.count(i) for i in range(num_nodes)]
+    nodes = [f'Sensor {i}' for i in range(num_nodes)]
+    
+    plt.figure(figsize=(8, 5))
+    plt.bar(nodes, counts, color='teal', alpha=0.7)
+    plt.title('UAV Target Visit Frequency')
+    plt.xlabel('Sensors')
+    plt.ylabel('Number of Visits')
+    plt.grid(axis='y', alpha=0.3)
+    
+    plt.savefig(filename)
+    plt.close()
+    print(f"Action distribution saved to: {filename}")

@@ -3,9 +3,9 @@ from src.envs.uav_env import UAVTimeDependentEnv
 from src.utils.visualization import plot_uav_state
 
 def run_environment_test():
-    print("\n" + "="*70)
-    print("🛸 UAV MISSION CONTROL - SİSTEM DOĞRULAMA TESTİ")
-    print("="*70)
+    print("\n" + "="*75)
+    print("🛸 UAV MISSION CONTROL - SYSTEM VALIDATION TEST")
+    print("="*75)
     
     env = UAVTimeDependentEnv()
     obs, _ = env.reset()
@@ -17,12 +17,11 @@ def run_environment_test():
     path_history = [uav_pos.copy()]
     test_actions = [0, 1, 2, 3, 4]
 
-    # Başlangıç Durumu
     plot_uav_state(env.nodes, uav_pos, obs[2:7], obs[7:12], path_history, step=0)
     
     for step, action in enumerate(test_actions):
-        print(f"\n▶ ADIM {step+1:02d} | KOMUT: Sensör {action} hedefine yöneliniyor...")
-        print("-" * 45)
+        print(f"\n STEP {step+1:02d} | COMMAND: Flying to Sensor {action}...")
+        print("-" * 55)
         
         obs, reward, terminated, truncated, _ = env.step(action)
         
@@ -30,27 +29,26 @@ def run_environment_test():
         aois = obs[2:7]
         batteries = obs[7:12]
         
-        # Terminalde Tablo Görünümü (Okunabilirliği artırır)
-        print(f"{'Sensör':<10} | {'Veri Yaşı (AoI)':<15} | {'Pil Durumu':<12}")
-        print("-" * 45)
+        print(f"{'Sensor':<10} | {'Age of Info (AoI)':<18} | {'Battery Life':<12}")
+        print("-" * 55)
         for i in range(5):
             marker = "📍" if i == action else "  "
-            print(f"Sensör {i} {marker} | {aois[i]:>12.1f} sn | %{batteries[i]:>9.1f}")
+            print(f"Sensor {i} {marker} | {aois[i]:>15.1f} s | {batteries[i]:>10.1f}%")
         
-        print("-" * 45)
-        print(f"💰 Adım Ödülü: {reward:.2f} | 📍 Güncel Konum: ({uav_pos[0]:.1f}, {uav_pos[1]:.1f})")
+        print("-" * 55)
+        print(f"💰 Step Reward: {reward:.2f} | 📍 Current Pos: ({uav_pos[0]:.1f}, {uav_pos[1]:.1f})")
         
         path_history.append(uav_pos.copy())
         plot_uav_state(env.nodes, uav_pos, aois, batteries, path_history, step=step+1)
         
         if terminated:
-            print("\n🚨 SİSTEM DURDURULDU: Kritik pil seviyesi (Sensör pillerinden biri tükendi!)")
+            print("\n SYSTEM HALTED: Critical battery level (A sensor has depleted its power!)")
             break
 
     plt.ioff()
-    print("\n" + "="*70)
-    print("✅ GÖREV TAMAMLANDI: Tüm test adımları başarıyla icra edildi.")
-    print("="*70)
+    print("\n" + "="*75)
+    print(" MISSION COMPLETED: All test sequences executed successfully.")
+    print("="*75)
     plt.show()
 
 if __name__ == "__main__":
