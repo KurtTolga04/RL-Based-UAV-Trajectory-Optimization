@@ -8,7 +8,12 @@ from src.utils.visualization import plot_uav_state, plot_aoi_and_battery_history
 
 def evaluate():
     env = UAVTimeDependentEnv()
-    agent = DQNAgent(state_size=12, action_size=5)
+    
+    state_size = env.observation_space.shape[0] 
+    action_size = env.action_space.n           
+    num_sensors = env.num_nodes                 
+    
+    agent = DQNAgent(state_size=state_size, action_size=action_size)
     
     model_path = 'src/data/models/checkpoint.pth'
     try:
@@ -23,7 +28,7 @@ def evaluate():
     path_history = [state[0:2].copy()]
     
     plt.ion() 
-    fig = plt.figure(figsize=(10, 8))
+    fig = plt.figure(figsize=(12, 9))
     
     print("UAV is starting its mission...")
 
@@ -38,22 +43,27 @@ def evaluate():
             q_values = agent.qnetwork_local(state_tensor)
             action = np.argmax(q_values.cpu().data.numpy())
         
-        print(f"Step: {t} | Action: {action} | Battery: {state[7]:.1f} | AoI: {state[2]:.1f}")
+        uav_pos = state[0:2]
+        aois = state[2 : 2 + num_sensors]
+        batteries = state[2 + num_sensors : 2 + (2 * num_sensors)]
+
+        print(f"Step: {t} | Action: {action} | Battery (S0): {batteries[0]:.1f} | AoI (S0): {aois[0]:.1f}")
 
         next_state, reward, done, truncated, _ = env.step(action)
         total_reward += reward
         
-        uav_pos = next_state[0:2]
-        aois = next_state[2:7]
-        batteries = next_state[7:12]
-        path_history.append(uav_pos.copy())
+        next_uav_pos = next_state[0:2]
+        next_aois = next_state[2 : 2 + num_sensors]
+        next_batteries = next_state[2 + num_sensors : 2 + (2 * num_sensors)]
         
-        aoi_history.append(state[2:7].copy())       
-        battery_history.append(state[7:12].copy())  
+        path_history.append(next_uav_pos.copy())
+        
+        aoi_history.append(aois.copy())      
+        battery_history.append(batteries.copy())  
         action_history.append(action)               
         
         plt.clf() 
-        plot_uav_state(env.nodes, uav_pos, aois, batteries, path_history, step=t)
+        plot_uav_state(env.nodes, next_uav_pos, next_aois, next_batteries, path_history, step=t)
         plt.pause(0.1) 
         
         state = next_state
@@ -68,6 +78,9 @@ def evaluate():
 
     print("Evaluating metrics and generating graphs...")
     
+    aoi_history = np.array(aoi_history)
+    battery_history = np.array(battery_history)
+
     plot_aoi_and_battery_history(aoi_history, battery_history)
     plot_action_distribution(action_history)
     
