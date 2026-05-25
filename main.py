@@ -12,7 +12,11 @@ def train():
     os.makedirs(model_dir, exist_ok=True)
     
     env = UAVTimeDependentEnv()
-    agent = DQNAgent(state_size=12, action_size=5, seed=42)
+    
+    state_size = env.observation_space.shape[0] 
+    action_size = env.action_space.n
+    
+    agent = DQNAgent(state_size=state_size, action_size=action_size, seed=42)
     
     n_episodes = 5000
     max_t = 200
