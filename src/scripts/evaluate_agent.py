@@ -82,7 +82,7 @@ def evaluate():
     battery_history = np.array(battery_history)
 
     plot_aoi_and_battery_history(aoi_history, battery_history)
-    plot_action_distribution(action_history)
+    plot_action_distribution(action_history , num_nodes= env.num_nodes)
     
     print("All evaluation graphs saved successfully to 'data/results/'!")
 
